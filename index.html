@@ -23,7 +23,7 @@
                     </div>
                     <div>
                         <label for="telefone">Telefone / WhatsApp *</label>
-                        <input type="text" id="telefone" placeholder="Ex: (15) 99999-9999" required>
+                        <input type="text" id="telefone" maxlength="15" placeholder="Ex: (15) 99999-9999" required>
                     </div>
                     <div>
                         <label for="moto">Modelo da Moto *</label>
@@ -31,7 +31,7 @@
                     </div>
                     <div>
                         <label for="placa">Placa *</label>
-                        <input type="text" id="placa" placeholder="Ex: ABC-1D23" required>
+                        <input type="text" id="placa" maxlength="8" placeholder="Ex: ABC-1D23" required>
                     </div>
                 </div>
 
@@ -43,11 +43,11 @@
                 <div class="grid-valores">
                     <div>
                         <label for="valorPecas">Valor das Peças (R$)</label>
-                        <input type="number" id="valorPecas" step="0.01" min="0" value="0">
+                        <input type="text" id="valorPecas" class="campo-moeda" value="R$ 0,00">
                     </div>
                     <div>
                         <label for="valorMaoObra">Mão de Obra (R$)</label>
-                        <input type="number" id="valorMaoObra" step="0.01" min="0" value="0">
+                        <input type="text" id="valorMaoObra" class="campo-moeda" value="R$ 0,00">
                     </div>
                     <div>
                         <label for="status">Status Inicial</label>
@@ -69,6 +69,15 @@
                 <input type="text" id="buscaPlaca" placeholder="🔍 Buscar por placa ou cliente...">
             </div>
             <div id="lista-os" class="lista-os"></div>
+
+            <div class="barra-backup">
+                <span>🔒 Segurança dos Dados:</span>
+                <div class="botoes-backup">
+                    <button type="button" id="btn-exportar" class="btn-sec">⬇️ Baixar Backup</button>
+                    <label for="input-importar" class="btn-sec">⬆️ Restaurar Backup</label>
+                    <input type="file" id="input-importar" accept=".json" style="display: none;">
+                </div>
+            </div>
         </section>
     </main>
 
