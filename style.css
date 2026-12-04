@@ -184,6 +184,23 @@ input:focus, textarea:focus, select:focus {
 .botoes-linha {
     display: flex;
     gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+.btn-whats {
+    background: #dcfce7;
+    color: #15803d;
+    border: 1px solid #86efac;
+    padding: 6px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.btn-whats:hover {
+    background: #bbf7d0;
 }
 
 .btn-excluir {
@@ -199,4 +216,38 @@ input:focus, textarea:focus, select:focus {
 
 .btn-excluir:hover {
     background: #fecaca;
+}
+
+.barra-backup {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: #4b5563;
+}
+
+.botoes-backup {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-sec {
+    background: #f3f4f6;
+    color: #374151;
+    border: 1px solid #d1d5db;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 0;
+}
+
+.btn-sec:hover {
+    background: #e5e7eb;
 }
