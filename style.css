@@ -25,6 +25,13 @@ header h1 {
     margin-bottom: 4px;
 }
 
+header small {
+    display: block;
+    margin-top: 6px;
+    opacity: 0.9;
+    font-size: 0.85rem;
+}
+
 .container {
     max-width: 960px;
     margin: 0 auto;
@@ -72,7 +79,7 @@ label {
     color: #374151;
 }
 
-input, textarea, select {
+input[type="text"], textarea, select {
     width: 100%;
     padding: 10px;
     border: 1px solid #d1d5db;
@@ -83,6 +90,83 @@ input, textarea, select {
 input:focus, textarea:focus, select:focus {
     outline: none;
     border-color: #dc2626;
+}
+
+/* Estilo da Gaveta de Checklists */
+.box-checklists {
+    margin-top: 16px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 14px;
+}
+
+.area-checklist {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed #d1d5db;
+}
+
+.area-checklist.oculto {
+    display: none;
+}
+
+.procedimento-banner {
+    background: #fef2f2;
+    border-left: 4px solid #dc2626;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    color: #991b1b;
+    margin-bottom: 12px;
+    border-radius: 4px;
+}
+
+.checklist-colunas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+}
+
+.checklist-grupo h4 {
+    font-size: 0.9rem;
+    color: #111827;
+    background: #e5e7eb;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+}
+
+.item-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 4px;
+    font-size: 0.88rem;
+    font-weight: normal;
+    cursor: pointer;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.item-check:hover {
+    background: #f3f4f6;
+}
+
+.item-check input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: #dc2626;
+    cursor: pointer;
+}
+
+.obs-checklist {
+    margin-top: 12px;
+}
+
+.obs-nota {
+    font-size: 0.8rem;
+    color: #6b7280;
+    margin-top: 8px;
+    font-style: italic;
 }
 
 .btn-salvar {
@@ -148,6 +232,11 @@ input:focus, textarea:focus, select:focus {
     border-left-color: #eab308;
 }
 
+.info-os {
+    flex: 1;
+    min-width: 250px;
+}
+
 .info-os h3 {
     font-size: 1.1rem;
     margin-bottom: 4px;
@@ -160,6 +249,17 @@ input:focus, textarea:focus, select:focus {
     border-radius: 4px;
     font-size: 0.85rem;
     letter-spacing: 1px;
+}
+
+.ficha-badge {
+    display: inline-block;
+    background: #fee2e2;
+    color: #991b1b;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-top: 6px;
 }
 
 .info-os p {
@@ -183,9 +283,30 @@ input:focus, textarea:focus, select:focus {
 
 .botoes-linha {
     display: flex;
-    gap: 8px;
+    gap: 6px;
     flex-wrap: wrap;
     justify-content: flex-end;
+}
+
+.botoes-linha select {
+    width: auto;
+    padding: 6px 8px;
+    font-size: 0.85rem;
+}
+
+.btn-print {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1px solid #7dd3fc;
+    padding: 6px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.btn-print:hover {
+    background: #bae6fd;
 }
 
 .btn-whats {
