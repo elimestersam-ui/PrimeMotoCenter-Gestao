@@ -8,8 +8,9 @@
 </head>
 <body>
     <header>
-        <h1>🏍️ PrimeMotoCenter</h1>
-        <p>Sistema de Gestão de Ordens de Serviço</p>
+        <h1>🏍️ PRIME MOTOCENTER</h1>
+        <p>Sistema de Gestão de Ordens de Serviço & Checklists Técnicos</p>
+        <small>📱 (15) 99645-9907 | (15) 99714-9585 | @primemotocenter</small>
     </header>
 
     <main class="container">
@@ -37,7 +38,24 @@
 
                 <div class="campo-full">
                     <label for="servico">Descrição do Serviço / Defeito *</label>
-                    <textarea id="servico" rows="2" placeholder="Ex: Troca de óleo, relação e revisão nos freios" required></textarea>
+                    <textarea id="servico" rows="2" placeholder="Ex: Revisão completa, troca de óleo e relação" required></textarea>
+                </div>
+
+                <!-- Seção das 6 Gavetas (Checklists) -->
+                <div class="box-checklists">
+                    <div class="topo-checklist">
+                        <label for="seletor-ficha">📋 Ficha / Checklist Técnico (6 Gavetas):</label>
+                        <select id="seletor-ficha">
+                            <option value="">-- Nenhum checklist selecionado --</option>
+                            <option value="procedimentos">1. Sequência de Procedimentos (Fluxo Oficina)</option>
+                            <option value="revisaoConvencional">2. Checklist Revisão Convencional</option>
+                            <option value="revisaoMaster">3. Checklist Revisão Master Premium</option>
+                            <option value="motores">4. Checklist Orçamento de Motores</option>
+                            <option value="batida">5. Checklist Orçamento de Motocicleta Batida</option>
+                            <option value="entrega">6. Checklist de Conferência para Entrega</option>
+                        </select>
+                    </div>
+                    <div id="area-checklist-dinamico" class="area-checklist oculto"></div>
                 </div>
 
                 <div class="grid-valores">
