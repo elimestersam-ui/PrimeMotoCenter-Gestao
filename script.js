@@ -679,7 +679,6 @@ function imprimirOS(id, modo) {
     }
     janela.document.close();
 }
-    }
 
     listaOS.innerHTML = filtradas.map(os => {
         const total = formatarMoeda(parseFloat(os.valorPecas) + parseFloat(os.valorMaoObra));
