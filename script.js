@@ -539,15 +539,18 @@ function imprimirOS(id, modo) {
         }
     }
 
-    const checklistHtml = (os.itensMarcados && os.itensMarcados.length > 0)
+    const temItens = os.itensMarcados && os.itensMarcados.length > 0;
+    const temObsFicha = os.obsFicha && os.obsFicha.trim() !== '';
+    const checklistHtml = (temItens || temObsFicha)
         ? `<div style="margin-top:12px; border:1px solid #000; padding:8px;">
-            <strong>${os.fichaNome}:</strong>
-            <ul style="columns:2; list-style:none; padding:4px 0 0; margin:0; font-size:12px;">
+            <strong>${os.fichaNome || 'Observações da Ficha'}:</strong>
+            ${temItens ? `<ul style="columns:2; list-style:none; padding:4px 0 0; margin:0; font-size:12px;">
                 ${os.itensMarcados.map(i => `<li>[X] ${i}</li>`).join('')}
-            </ul>
+            </ul>` : ''}
+            ${temObsFicha ? `<p style="margin:6px 0 0; font-size:12px;"><strong>Outras Peças / Obs. da Ficha:</strong> ${os.obsFicha}</p>` : ''}
            </div>`
         : '';
-
+    
     const janela = window.open('', '_blank');
     janela.document.write(`
         <html>
