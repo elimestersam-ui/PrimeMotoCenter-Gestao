@@ -231,15 +231,20 @@ function converterMoedaParaNumero(texto) {
 }
 
 function aplicarMascaraMoeda(input) {
-    let valor = input.value.replace(/\D/g, '');
-    valor = (Number(valor) / 100).toFixed(2);
-    input.value = formatarMoeda(valor);
+    let apenasNumeros = input.value.replace(/\D/g, '');
+    let numero = (parseInt(apenasNumeros || '0', 10) / 100);
+    input.value = numero.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
 document.querySelectorAll('.campo-moeda').forEach(campo => {
     campo.addEventListener('input', function() {
         aplicarMascaraMoeda(this);
         if (this.id === 'valorMaoObra') recalcularTotaisOS();
+    });
+    campo.addEventListener('focus', function() {
+        setTimeout(() => {
+            this.setSelectionRange(this.value.length, this.value.length);
+        }, 0);
     });
 });
 
