@@ -101,6 +101,7 @@ const FICHAS_TECNICAS = {
                     'Pastilhamento (Selecao de pastilha)'
                 ]
             },
+
             {
                 nome: 'Parte Inferior',
                 itens: [
@@ -144,6 +145,7 @@ const FICHAS_TECNICAS = {
                     'Retrovisor', 'Manopla', 'Chave luz', 'Chave de partida'
                 ]
             },
+
             {
                 nome: 'Chassi / Carenagens / Traseira',
                 itens: [
@@ -172,8 +174,7 @@ const FICHAS_TECNICAS = {
                 ]
             }
         ],
-
-                nota: ''
+        nota: ''
     },
     entrega: {
         titulo: 'Checklist de Conferencia para Entrega do Servico',
@@ -202,7 +203,6 @@ const FICHAS_TECNICAS = {
     }
 };
 
-// DADOS SALVOS NO NAVEGADOR (OS, ESTOQUE E CAIXA)
 let ordens = JSON.parse(localStorage.getItem('primeMoto_OS')) || [];
 let estoque = JSON.parse(localStorage.getItem('primeMoto_Estoque')) || [
     { nome: 'Óleo Ipiranga 10W30', preco: 38.00, qtd: 20 },
@@ -250,7 +250,6 @@ document.querySelectorAll('.campo-moeda').forEach(campo => {
     });
 });
 
-// NAVEGAÇÃO ENTRE ABAS
 document.querySelectorAll('.aba-btn').forEach(btn => {
     btn.addEventListener('click', function() {
         document.querySelectorAll('.aba-btn').forEach(b => b.classList.remove('ativa'));
@@ -262,7 +261,7 @@ document.querySelectorAll('.aba-btn').forEach(btn => {
     });
 });
 
-// MÁSCARAS DE TELEFONE E PLACA
+
 inputTelefone.addEventListener('input', function() {
     let v = this.value.replace(/\D/g, '').slice(0, 11);
     if (v.length > 6) this.value = `(${v.slice(0, 2)}) ${v.slice(2, 7)}-${v.slice(7)}`;
@@ -274,7 +273,6 @@ inputPlaca.addEventListener('input', function() {
     this.value = this.value.toUpperCase();
 });
 
-// CHECKLISTS (6 GAVETAS)
 seletorFicha.addEventListener('change', function() {
     const chave = this.value;
     if (!chave || !FICHAS_TECNICAS[chave]) {
@@ -297,7 +295,6 @@ seletorFicha.addEventListener('change', function() {
     areaChecklist.classList.remove('oculto');
 });
 
-// ESTOQUE & BUSCA INTELIGENTE DE PEÇAS NA OS
 function atualizarDatalistEstoque() {
     const dl = document.getElementById('datalist-estoque');
     dl.innerHTML = estoque.map(p => `<option value="${p.nome}">${formatarMoeda(p.preco)} (Est: ${p.qtd})</option>`).join('');
@@ -318,7 +315,6 @@ document.getElementById('btn-add-peca').addEventListener('click', function() {
 
     if (!nome) return alert('Digite ou selecione o nome da peça.');
 
-    // Se a peça não existir no estoque, cadastra automaticamente
     if (!estoque.some(p => p.nome.toLowerCase() === nome.toLowerCase()) && preco > 0) {
         estoque.push({ nome, preco, qtd: 0 });
         salvarTudo();
@@ -362,7 +358,7 @@ function recalcularTotaisOS() {
     document.getElementById('displayTotalGeral').innerText = formatarMoeda(totalPecas + maoObra);
 }
 
-// SALVAR, EDITAR E LISTAR ORDENS DE SERVIÇO
+
 formOS.addEventListener('submit', function(e) {
     e.preventDefault();
     const editId = document.getElementById('os-edit-id').value;
@@ -403,14 +399,12 @@ formOS.addEventListener('submit', function(e) {
         if (idx >= 0) ordens[idx] = osObj;
     } else {
         ordens.unshift(osObj);
-        // Baixa automática no estoque
         itensOSAtual.forEach(it => {
             const pEst = estoque.find(p => p.nome.toLowerCase() === it.nome.toLowerCase());
             if (pEst && pEst.qtd >= it.qtd) pEst.qtd -= it.qtd;
         });
     }
 
-    // Se concluída/paga, lança automaticamente no Caixa do Rick
     if (status === 'Concluída / Paga' && formaPagamento !== 'Pendente') {
         if (!caixa.some(c => c.osId === osObj.id)) {
             caixa.unshift({
@@ -430,7 +424,6 @@ formOS.addEventListener('submit', function(e) {
     renderizarOrdens();
     atualizarDatalistEstoque();
 });
-
 function limparFormularioOS() {
     formOS.reset();
     document.getElementById('os-edit-id').value = '';
@@ -516,9 +509,6 @@ function enviarWhatsApp(id) {
 
     window.open(`https://wa.me{telLimpo}?text=${encodeURIComponent(msg)}`, '_blank');
 }
-
-// IMPRESSÃO DUPLA: VIA OFICINA (SEM PREÇO) VS VIA CLIENTE (COM PREÇO)
-// IMPRESSÃO DUPLA: VIA OFICINA (IDÊNTICA À FOLHA DELES) VS VIA CLIENTE (BALCÃO)
 function imprimirOS(id, modo) {
     const os = ordens.find(item => item.id === id);
     if (!os) return;
@@ -584,6 +574,7 @@ function imprimirOS(id, modo) {
                     .canhoto-campos { font-size: 15px; font-weight: bold; line-height: 2; flex: 1; }
                 </style>
             </head>
+
             <body>
                 <div class="moldura">
                     <div class="cabecalho-oficina">
@@ -630,7 +621,6 @@ function imprimirOS(id, modo) {
             </html>
         `);
     } else {
-        // VIA CLIENTE / BALCÃO (COM PREÇOS)
         janela.document.write(`
             <html>
             <head>
@@ -687,6 +677,19 @@ function imprimirOS(id, modo) {
     janela.document.close();
 }
 
+function renderizarOrdens() {
+    const termo = (buscaPlaca.value || '').toLowerCase();
+    const filtradas = ordens.filter(o =>
+        o.cliente.toLowerCase().includes(termo) ||
+        o.moto.toLowerCase().includes(termo) ||
+        (o.placa && o.placa.toLowerCase().includes(termo))
+    );
+
+    if (filtradas.length === 0) {
+        listaOS.innerHTML = '<p class="texto-suave">Nenhuma Ordem de Serviço encontrada.</p>';
+        return;
+    }
+
     listaOS.innerHTML = filtradas.map(os => {
         const total = formatarMoeda(parseFloat(os.valorPecas) + parseFloat(os.valorMaoObra));
         const classeStatus = os.status === 'Pronta' ? 'pronta' : (os.status === 'Concluída / Paga' ? 'paga' : '');
@@ -702,8 +705,7 @@ function imprimirOS(id, modo) {
                         <strong style="font-size:1rem; color:#111827;">${total}</strong> <small>(${os.formaPagamento || 'Pendente'})</small>
                     </div>
                 </div>
-                       ${os.servico ? `<p style="font-size:0.86rem; color:#374151;">${os.servico}</p>` : ''}
-
+                ${os.servico ? `<p style="font-size:0.86rem; color:#374151;">${os.servico}</p>` : ''}
                 <div class="card-os-acoes">
                     <button type="button" class="btn-acao btn-oficina" onclick="imprimirOS(${os.id}, 'oficina')">🖨️ Via Oficina (Sem Preço)</button>
                     <button type="button" class="btn-acao btn-cliente" onclick="imprimirOS(${os.id}, 'cliente')">🧾 Via Cliente (Com Preço)</button>
@@ -718,7 +720,6 @@ function imprimirOS(id, modo) {
 
 buscaPlaca.addEventListener('input', renderizarOrdens);
 
-// ABA ESTOQUE
 document.getElementById('form-estoque').addEventListener('submit', function(e) {
     e.preventDefault();
     const nome = document.getElementById('est-nome').value.trim();
@@ -758,7 +759,6 @@ function removerPecaEstoque(idx) {
     atualizarDatalistEstoque();
 }
 
-// ABA CAIXA DO RICK
 document.getElementById('form-caixa').addEventListener('submit', function(e) {
     e.preventDefault();
     const tipo = document.getElementById('cx-tipo').value;
@@ -801,7 +801,6 @@ function removerLancamentoCaixa(idx) {
     renderizarCaixa();
 }
 
-// BACKUP & RESTAURAÇÃO COMPLETA
 document.getElementById('btn-exportar').addEventListener('click', function() {
     const dados = JSON.stringify({ ordens, estoque, caixa }, null, 2);
     const blob = new Blob([dados], { type: 'application/json' });
@@ -833,6 +832,5 @@ document.getElementById('input-importar').addEventListener('change', function(e)
     reader.readAsText(file);
 });
 
-// INICIALIZAR TELA
 atualizarDatalistEstoque();
 renderizarOrdens();
