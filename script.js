@@ -507,7 +507,8 @@ function enviarWhatsApp(id) {
         ? `Sua moto já está *pronta para retirada*! Qualquer dúvida estamos à disposição.`
         : `Qualquer dúvida sobre o orçamento ou serviço, é só responder por aqui!`;
 
-    window.open(`https://wa.me{telLimpo}?text=${encodeURIComponent(msg)}`, '_blank');
+  const dominio = ['https://', 'api.', 'whatsapp', '.com/send?phone=55'].join('');
+    window.open(dominio + telLimpo + '&text=' + encodeURIComponent(msg), '_blank');
 }
 function imprimirOS(id, modo) {
     const os = ordens.find(item => item.id === id);
