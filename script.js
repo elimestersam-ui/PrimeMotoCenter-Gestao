@@ -550,7 +550,7 @@ function imprimirOS(id, modo) {
             ${temObsFicha ? `<p style="margin:6px 0 0; font-size:12px;"><strong>Outras Peças / Obs. da Ficha:</strong> ${os.obsFicha}</p>` : ''}
            </div>`
         : '';
-    
+
     const janela = window.open('', '_blank');
     janela.document.write(`
         <html>
@@ -562,7 +562,6 @@ function imprimirOS(id, modo) {
                 .topo h1 { margin: 0; font-size: 22px; }
                 .topo p { margin: 3px 0; font-size: 13px; }
                 table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-                th, td { border: 1px solid #000; padding: 6px 8px; font-size: 13px; }
                 th { background: #e5e7eb; }
                 .rodape { margin-top: 22px; display: flex; justify-content: space-between; align-items: flex-end; }
                 .ass { border-top: 1px solid #000; width: 220px; text-align: center; padding-top: 4px; font-size: 12px; }
