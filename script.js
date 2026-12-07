@@ -702,7 +702,8 @@ function imprimirOS(id, modo) {
                         <strong style="font-size:1rem; color:#111827;">${total}</strong> <small>(${os.formaPagamento || 'Pendente'})</small>
                     </div>
                 </div>
-                ${os.servico ? `<p style="font-size:0.86rem; color:#374151;">${os.servico}</p>` : ''}
+                       ${os.servico ? `<p style="font-size:0.86rem; color:#374151;">${os.servico}</p>` : ''}
+
                 <div class="card-os-acoes">
                     <button type="button" class="btn-acao btn-oficina" onclick="imprimirOS(${os.id}, 'oficina')">🖨️ Via Oficina (Sem Preço)</button>
                     <button type="button" class="btn-acao btn-cliente" onclick="imprimirOS(${os.id}, 'cliente')">🧾 Via Cliente (Com Preço)</button>
