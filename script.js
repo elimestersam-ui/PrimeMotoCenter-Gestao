@@ -511,30 +511,32 @@ function enviarWhatsApp(id) {
 }
 
 // IMPRESSÃO DUPLA: VIA OFICINA (SEM PREÇO) VS VIA CLIENTE (COM PREÇO)
+// IMPRESSÃO DUPLA: VIA OFICINA (IDÊNTICA À FOLHA DELES) VS VIA CLIENTE (BALCÃO)
 function imprimirOS(id, modo) {
     const os = ordens.find(item => item.id === id);
     if (!os) return;
 
     const total = formatarMoeda(parseFloat(os.valorPecas) + parseFloat(os.valorMaoObra));
     const pecas = os.itensPecas || [];
-    const totalLinhas = Math.max(12, pecas.length);
+    const totalLinhas = Math.max(18, pecas.length);
     let linhasPecas = '';
 
     for (let i = 0; i < totalLinhas; i++) {
         const p = pecas[i];
+        const zebra = i % 2 === 1 ? 'background:#d1d5db !important; -webkit-print-color-adjust:exact;' : 'background:#ffffff;';
         if (modo === 'oficina') {
             linhasPecas += `
-                <tr>
-                    <td style="height:24px;">${p ? p.nome : ''}</td>
-                    <td style="text-align:center;">${p ? String(p.qtd).padStart(2, '0') : ''}</td>
-                    <td></td>
+                <tr style="${zebra}">
+                    <td style="height:26px; font-size:15px; font-weight:bold;">${p ? p.nome.toUpperCase() : ''}</td>
+                    <td style="font-size:14px;">${p && p.qtd > 1 ? 'QTD: ' + String(p.qtd).padStart(2, '0') : ''}</td>
+                    <td style="text-align:center;"></td>
                 </tr>`;
         } else {
             linhasPecas += `
                 <tr>
-                    <td style="height:24px;">${p ? p.nome : ''}</td>
-                    <td style="text-align:center;">${p ? String(p.qtd).padStart(2, '0') : ''}</td>
-                    <td style="text-align:right;">${p ? formatarMoeda(p.total) : ''}</td>
+                    <td style="height:24px; font-size:14px;">${p ? p.nome : ''}</td>
+                    <td style="text-align:center; font-size:14px;">${p ? String(p.qtd).padStart(2, '0') : ''}</td>
+                    <td style="text-align:right; font-size:14px;">${p ? formatarMoeda(p.total) : ''}</td>
                 </tr>`;
         }
     }
@@ -542,82 +544,141 @@ function imprimirOS(id, modo) {
     const temItens = os.itensMarcados && os.itensMarcados.length > 0;
     const temObsFicha = os.obsFicha && os.obsFicha.trim() !== '';
     const checklistHtml = (temItens || temObsFicha)
-        ? `<div style="margin-top:12px; border:1px solid #000; padding:8px;">
-            <strong>${os.fichaNome || 'Observações da Ficha'}:</strong>
-            ${temItens ? `<ul style="columns:2; list-style:none; padding:4px 0 0; margin:0; font-size:12px;">
+        ? `<div style="margin-top:10px; border:1.5px solid #000; padding:8px;">
+            <strong style="font-size:14px;">${os.fichaNome || 'OBSERVAÇÕES DA FICHA'}:</strong>
+            ${temItens ? `<ul style="columns:2; list-style:none; padding:4px 0 0; margin:0; font-size:13px; line-height:1.4;">
                 ${os.itensMarcados.map(i => `<li>[X] ${i}</li>`).join('')}
             </ul>` : ''}
-            ${temObsFicha ? `<p style="margin:6px 0 0; font-size:12px;"><strong>Outras Peças / Obs. da Ficha:</strong> ${os.obsFicha}</p>` : ''}
+            ${temObsFicha ? `<p style="margin:6px 0 0; font-size:14px;"><strong>OBS / AVALIAR:</strong> ${os.obsFicha.toUpperCase()}</p>` : ''}
            </div>`
         : '';
 
     const janela = window.open('', '_blank');
-    janela.document.write(`
-        <html>
-        <head>
-            <title>OS - ${os.moto} - Prime Motocenter</title>
-            <style>
-                body { font-family: Arial, sans-serif; padding: 20px; color: #000; }
-                .topo { text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px; }
-                .topo h1 { margin: 0; font-size: 22px; }
-                .topo p { margin: 3px 0; font-size: 13px; }
-                table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-                th { background: #e5e7eb; }
-                .rodape { margin-top: 22px; display: flex; justify-content: space-between; align-items: flex-end; }
-                .ass { border-top: 1px solid #000; width: 220px; text-align: center; padding-top: 4px; font-size: 12px; }
-            </style>
-        </head>
-        <body>
-            <div class="topo">
-                <h1>PRIME MOTOCENTER</h1>
-                <p>(15) 99645-9087 / (15) 99766-9885 • @prime_motocenter</p>
-                <strong>${modo === 'oficina' ? 'ORDEM DE SERVIÇO — VIA OFICINA (PASTA)' : 'COMPROVANTE DE SERVIÇO — VIA CLIENTE'}</strong>
-            </div>
-            <table>
-                <tr><td><strong>Data:</strong> ${os.data}</td><td><strong>Veículo:</strong> ${os.moto}</td></tr>
-                <tr><td><strong>Cliente:</strong> ${os.cliente}</td><td><strong>Placa:</strong> ${os.placa || '---'} | <strong>KM:</strong> ${os.km || '---'}</td></tr>
-                <tr><td colspan="2"><strong>Fone:</strong> ${os.telefone || '---'} ${os.servico ? '| <strong>Obs:</strong> ' + os.servico : ''}</td></tr>
-            </table>
-            <table>
-                <thead>
-                    <tr>
-                        <th>PEÇAS / SERVIÇOS</th>
-                        <th style="width:65px; text-align:center;">UND</th>
-                        <th style="width:120px; text-align:right;">${modo === 'oficina' ? 'OK MECÂNICO' : 'TOTAL (R$)'}</th>
-                    </tr>
-                </thead>
-                <tbody>${linhasPecas}</tbody>
-            </table>
-            ${checklistHtml}
-            ${modo === 'cliente' ? `
+
+    if (modo === 'oficina') {
+        janela.document.write(`
+            <html>
+            <head>
+                <title>OS Oficina - ${os.moto}</title>
+                <style>
+                    @page { margin: 8mm; }
+                    body { font-family: Arial, sans-serif; color: #000; margin: 0; padding: 10px; }
+                    .moldura { border: 2px solid #000; padding: 12px; }
+                    .cabecalho-oficina { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 8px; }
+                    .logo-box { font-weight: 900; font-size: 16px; border: 2px solid #000; padding: 8px 12px; text-align: center; line-height: 1.2; }
+                    .titulo-os { text-align: center; flex: 1; }
+                    .titulo-os h1 { margin: 0; font-size: 28px; letter-spacing: 1px; }
+                    .datas-linha { font-size: 16px; font-weight: bold; margin-top: 6px; }
+                    .info-cliente { font-size: 16px; font-weight: bold; padding: 6px 4px; display: flex; justify-content: space-between; border-bottom: 2px solid #000; margin-bottom: 4px; }
+                    table { width: 100%; border-collapse: collapse; }
+                    th { background: #9ca3af !important; -webkit-print-color-adjust: exact; border: 1.5px solid #000; padding: 6px; font-size: 14px; text-align: left; }
+                    td { border: 1.5px solid #000; padding: 3px 8px; }
+                    .canhoto { margin-top: 12px; border: 2px solid #000; padding: 12px; display: flex; justify-content: space-between; align-items: center; }
+                    .canhoto-campos { font-size: 15px; font-weight: bold; line-height: 2; flex: 1; }
+                </style>
+            </head>
+            <body>
+                <div class="moldura">
+                    <div class="cabecalho-oficina">
+                        <div class="logo-box">PRIME<br>MOTOCENTER</div>
+                        <div class="titulo-os">
+                            <h1>ORDEM DE SERVIÇO</h1>
+                            <div class="datas-linha">
+                                INÍCIO: ${os.data} &nbsp;&nbsp;&nbsp;&nbsp; TÉRMINO: ___/___/___
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-cliente">
+                        <span>CLIENTE: ${os.cliente.toUpperCase()}</span>
+                        <span>MOTO: ${os.moto.toUpperCase()} ${os.placa ? '(' + os.placa + ')' : ''}</span>
+                        <span>KM: ${os.km || '______'}</span>
+                    </div>
+                    ${os.servico ? `<div style="font-size:14px; padding:4px; border-bottom:1.5px solid #000;"><strong>SERVIÇO / QUEIXA:</strong> ${os.servico}</div>` : ''}
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:45%;">SERVIÇO / PEÇAS</th>
+                                <th style="width:37%;">OBSERVAÇÃO</th>
+                                <th style="width:18%; text-align:center;">CHECK LIST</th>
+                            </tr>
+                        </thead>
+                        <tbody>${linhasPecas}</tbody>
+                    </table>
+
+                    ${checklistHtml}
+
+                    <div class="canhoto">
+                        <div class="canhoto-campos">
+                            <div style="font-size:18px; margin-bottom:4px;">ORDEM DE SERVIÇO</div>
+                            <div>COLABORADOR: _______________________________</div>
+                            <div>MOTO: <u>&nbsp;${os.moto.toUpperCase()}&nbsp;</u> &nbsp;&nbsp; PLACA: <u>&nbsp;${os.placa || '________'}&nbsp;</u></div>
+                        </div>
+                        <div class="logo-box">PRIME<br>MOTOCENTER</div>
+                    </div>
+                </div>
+                <script>window.onload = function() { window.print(); };<\/script>
+            </body>
+            </html>
+        `);
+    } else {
+        // VIA CLIENTE / BALCÃO (COM PREÇOS)
+        janela.document.write(`
+            <html>
+            <head>
+                <title>Recibo Cliente - ${os.moto}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; padding: 20px; color: #000; }
+                    .topo { text-align: center; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px; }
+                    .topo h1 { margin: 0; font-size: 22px; }
+                    .topo p { margin: 3px 0; font-size: 13px; }
+                    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+                    th, td { border: 1.5px solid #000; padding: 6px 8px; font-size: 14px; }
+                    th { background: #e5e7eb; }
+                    .rodape { margin-top: 22px; display: flex; justify-content: space-between; align-items: flex-end; }
+                    .ass { border-top: 1.5px solid #000; width: 220px; text-align: center; padding-top: 4px; font-size: 13px; }
+                </style>
+            </head>
+            <body>
+                <div class="topo">
+                    <h1>PRIME MOTOCENTER</h1>
+                    <p>(15) 99645-9087 / (15) 99766-9885 • @prime_motocenter</p>
+                    <strong>COMPROVANTE DE SERVIÇO — VIA CLIENTE</strong>
+                </div>
+                <table>
+                    <tr><td><strong>Data:</strong> ${os.data}</td><td><strong>Veículo:</strong> ${os.moto}</td></tr>
+                    <tr><td><strong>Cliente:</strong> ${os.cliente}</td><td><strong>Placa:</strong> ${os.placa || '---'} | <strong>KM:</strong> ${os.km || '---'}</td></tr>
+                    <tr><td colspan="2"><strong>Fone:</strong> ${os.telefone || '---'} ${os.servico ? '| <strong>Obs:</strong> ' + os.servico : ''}</td></tr>
+                </table>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>PEÇAS / SERVIÇOS</th>
+                            <th style="width:70px; text-align:center;">UND</th>
+                            <th style="width:120px; text-align:right;">TOTAL (R$)</th>
+                        </tr>
+                    </thead>
+                    <tbody>${linhasPecas}</tbody>
+                </table>
+                ${checklistHtml}
                 <div class="rodape">
                     <div class="ass">ASS. CLIENTE</div>
-                    <div style="text-align:right; font-size:14px; line-height:1.6;">
+                    <div style="text-align:right; font-size:15px; line-height:1.6;">
                         <div>MÃO DE OBRA: <strong>${formatarMoeda(os.valorMaoObra)}</strong></div>
                         <div>PEÇAS: <strong>${formatarMoeda(os.valorPecas)}</strong></div>
-                        <div style="font-size:17px; border-top:1px solid #000; margin-top:4px; padding-top:4px;">
+                        <div style="font-size:18px; border-top:2px solid #000; margin-top:4px; padding-top:4px;">
                             TOTAL A PAGAR: <strong>${total}</strong>
                         </div>
                     </div>
-                </div>` : `<p style="font-size:12px; margin-top:12px;"><strong>Anotações extras da oficina:</strong> ______________________________________________________</p>`}
-            <script>window.onload = function() { window.print(); };<\/script>
-        </body>
-        </html>
-    `);
+                </div>
+                <script>window.onload = function() { window.print(); };<\/script>
+            </body>
+            </html>
+        `);
+    }
     janela.document.close();
 }
-// RENDERIZAR LISTA DE OSs NO PÁTIO
-function renderizarOrdens() {
-    const termo = (buscaPlaca.value || '').toLowerCase();
-    const filtradas = ordens.filter(o =>
-        o.cliente.toLowerCase().includes(termo) ||
-        o.moto.toLowerCase().includes(termo) ||
-        (o.placa && o.placa.toLowerCase().includes(termo))
-    );
-
-    if (filtradas.length === 0) {
-        listaOS.innerHTML = '<p class="texto-suave">Nenhuma Ordem de Serviço encontrada.</p>';
-        return;
     }
 
     listaOS.innerHTML = filtradas.map(os => {
