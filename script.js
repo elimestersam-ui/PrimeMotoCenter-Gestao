@@ -231,20 +231,22 @@ function converterMoedaParaNumero(texto) {
 }
 
 function aplicarMascaraMoeda(input) {
-    let apenasNumeros = input.value.replace(/\D/g, '');
-    let numero = (parseInt(apenasNumeros || '0', 10) / 100);
-    input.value = numero.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    input.value = input.value.replace(/[^\d.,]/g, '');
 }
 
 document.querySelectorAll('.campo-moeda').forEach(campo => {
+    campo.addEventListener('focus', function() {
+        const num = converterMoedaParaNumero(this.value);
+        this.value = num === 0 ? '' : String(num).replace('.', ',');
+    });
     campo.addEventListener('input', function() {
         aplicarMascaraMoeda(this);
         if (this.id === 'valorMaoObra') recalcularTotaisOS();
     });
-    campo.addEventListener('focus', function() {
-        setTimeout(() => {
-            this.setSelectionRange(this.value.length, this.value.length);
-        }, 0);
+    campo.addEventListener('blur', function() {
+        const num = converterMoedaParaNumero(this.value);
+        this.value = formatarMoeda(num);
+        if (this.id === 'valorMaoObra') recalcularTotaisOS();
     });
 });
 
