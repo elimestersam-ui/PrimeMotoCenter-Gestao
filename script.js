@@ -247,12 +247,6 @@ document.querySelectorAll('.campo-moeda').forEach(campo => {
         }, 0);
     });
 });
-    campo.addEventListener('focus', function() {
-        setTimeout(() => {
-            this.setSelectionRange(this.value.length, this.value.length);
-        }, 0);
-    });
-});
 
 // NAVEGAÇÃO ENTRE ABAS
 document.querySelectorAll('.aba-btn').forEach(btn => {
