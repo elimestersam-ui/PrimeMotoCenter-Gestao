@@ -216,7 +216,10 @@ const FICHAS_TECNICAS = {
     }
 };
 seletorFicha.addEventListener('change', function() {
-    const chave = this.value;
+    renderizarChecklistFormulario(this.value, []);
+});
+
+function renderizarChecklistFormulario(chave, itensMarcados = [], obsTexto = '') {
     if (!chave || !FICHAS_TECNICAS[chave]) {
         areaChecklist.innerHTML = '';
         areaChecklist.classList.add('oculto');
@@ -230,13 +233,14 @@ seletorFicha.addEventListener('change', function() {
     ficha.grupos.forEach(grupo => {
         html += `<div class="checklist-grupo"><h4>${grupo.nome}</h4>`;
         grupo.itens.forEach(item => {
-            html += `<label class="item-check"><input type="checkbox" name="item-checklist" value="${item}"><span>${item}</span></label>`;
+            const marcado = itensMarcados.includes(item) ? 'checked' : '';
+            html += `<label class="item-check"><input type="checkbox" name="item-checklist" value="${item}" ${marcado}><span>${item}</span></label>`;
         });
         html += `</div>`;
     });
 
     html += `</div>`;
-    html += `<div class="obs-checklist"><label for="obs-ficha">Outras Pecas / Observacoes da Ficha:</label><input type="text" id="obs-ficha" placeholder="Digite pecas extras ou observacoes desta moto..."></div>`;
+    html += `<div class="obs-checklist"><label for="obs-ficha">Outras Pecas / Observacoes da Ficha:</label><input type="text" id="obs-ficha" value="${obsTexto}" placeholder="Digite pecas extras ou observacoes desta moto..."></div>`;
 
     if (ficha.nota) {
         html += `<p class="obs-nota">${ficha.nota}</p>`;
@@ -244,7 +248,7 @@ seletorFicha.addEventListener('change', function() {
 
     areaChecklist.innerHTML = html;
     areaChecklist.classList.remove('oculto');
-});
+}
 
 function formatarMoeda(valor) {
     return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -288,10 +292,32 @@ inputPlaca.addEventListener('input', function() {
     this.value = this.value.toUpperCase();
 });
 
+async function adicionarPecaNaOS() {
+    const sel = document.getElementById('select-peca-estoque');
+    const idProd = parseInt(sel.value);
+    const qtd = parseInt(document.getElementById('qtd-peca-os').value) || 1;
+    if (!idProd) return alert('Selecione uma peca ou oleo do estoque primeiro.');
+
+    const prod = estoque.find(p => p.id_produto === idProd);
+    if (!prod) return;
+    if (prod.quantidade_atual < qtd) return alert(`Estoque insuficiente! Disponivel: ${prod.quantidade_atual}`);
+
+    const subtotal = parseFloat(prod.preco_custo) * qtd;
+    const atualPecas = converterMoedaParaNumero(document.getElementById('valorPecas').value);
+    document.getElementById('valorPecas').value = formatarMoeda(atualPecas + subtotal);
+
+    const campoServ = document.getElementById('servico');
+    const textoAdd = `${qtd}x ${prod.descricao}`;
+    campoServ.value = campoServ.value ? `${campoServ.value} | ${textoAdd}` : textoAdd;
+
+    await db.from('produtos_estoque').update({ quantidade_atual: prod.quantidade_atual - qtd }).eq('id_produto', idProd);
+    carregarEstoque();
+}
+
 async function carregarOrdens() {
     const { data, error } = await db
         .from('ordens_servico')
-        .select('*, motos(modelo, placa, clientes(nome, telefone))')
+        .select('*, motos(modelo, placa, km_atual, clientes(nome, telefone))')
         .order('id_os', { ascending: false });
 
     if (error) {
@@ -342,7 +368,9 @@ function renderizarOrdens(filtro = '') {
                         <option value="Em Manutenção" ${os.status === 'Em Manutenção' ? 'selected' : ''}>Em Manutenção</option>
                         <option value="Pronta" ${os.status === 'Pronta' ? 'selected' : ''}>Pronta</option>
                     </select>
-                    <button class="btn-print" onclick="imprimirFicha(${os.id_os})">Imprimir</button>
+                    <button class="btn-baixa" onclick="editarOS(${os.id_os})">Editar</button>
+                    <button class="btn-print" onclick="imprimirOficina(${os.id_os})">OS Oficina</button>
+                    <button class="btn-print" onclick="imprimirCliente(${os.id_os})">OS Cliente</button>
                     <button class="btn-whats" onclick="enviarWhatsApp(${os.id_os})">WhatsApp</button>
                     <button class="btn-excluir" onclick="excluirOS(${os.id_os})">Excluir</button>
                 </div>
@@ -351,8 +379,47 @@ function renderizarOrdens(filtro = '') {
         listaOS.appendChild(div);
     });
 }
+function editarOS(id) {
+    const os = ordens.find(item => item.id_os === id);
+    if (!os) return;
+
+    document.getElementById('edit-os-id').value = os.id_os;
+    document.getElementById('cliente').value = os.motos?.clientes?.nome || '';
+    document.getElementById('telefone').value = os.motos?.clientes?.telefone || '';
+    document.getElementById('moto').value = os.motos?.modelo || '';
+    document.getElementById('placa').value = os.motos?.placa || '';
+    document.getElementById('km').value = os.motos?.km_atual || '';
+    document.getElementById('servico').value = os.descricao_servico || '';
+    document.getElementById('valorPecas').value = formatarMoeda(os.valor_pecas);
+    document.getElementById('valorMaoObra').value = formatarMoeda(os.valor_mao_obra);
+    document.getElementById('status').value = os.status;
+
+    const chaveEncontrada = Object.keys(FICHAS_TECNICAS).find(k => FICHAS_TECNICAS[k].titulo === os.ficha_checklist) || '';
+    seletorFicha.value = chaveEncontrada;
+    const itensMarcados = os.itens_checklist ? os.itens_checklist.split(' | ') : [];
+    renderizarChecklistFormulario(chaveEncontrada, itensMarcados, os.observacoes_ficha || '');
+
+    document.getElementById('titulo-form-os').textContent = 'Editando Ordem de Servico #' + os.id_os;
+    document.getElementById('btn-submit-os').textContent = 'Salvar Alteracoes da OS';
+    document.getElementById('btn-cancelar-edicao').classList.remove('oculto');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelarEdicaoOS() {
+    document.getElementById('edit-os-id').value = '';
+    formOS.reset();
+    areaChecklist.innerHTML = '';
+    areaChecklist.classList.add('oculto');
+    document.getElementById('valorPecas').value = 'R$ 0,00';
+    document.getElementById('valorMaoObra').value = 'R$ 0,00';
+    document.getElementById('titulo-form-os').textContent = 'Nova Ordem de Servico (OS)';
+    document.getElementById('btn-submit-os').textContent = '+ Registrar Ordem de Servico na Nuvem';
+    document.getElementById('btn-cancelar-edicao').classList.add('oculto');
+}
+
 formOS.addEventListener('submit', async function(e) {
     e.preventDefault();
+    const editId = document.getElementById('edit-os-id').value;
     const chaveFicha = seletorFicha.value;
     const fichaNome = chaveFicha ? FICHAS_TECNICAS[chaveFicha].titulo : '';
     const itensMarcados = Array.from(document.querySelectorAll('input[name="item-checklist"]:checked')).map(cb => cb.value);
@@ -363,6 +430,31 @@ formOS.addEventListener('submit', async function(e) {
     const telCliente = document.getElementById('telefone').value;
     const modeloMoto = document.getElementById('moto').value;
     const placaMoto = document.getElementById('placa').value.toUpperCase();
+    const kmAtual = parseInt(document.getElementById('km').value) || null;
+
+    if (editId) {
+        const osAtual = ordens.find(item => item.id_os == editId);
+        if (osAtual && osAtual.motos) {
+            await db.from('motos').update({ modelo: modeloMoto, placa: placaMoto, km_atual: kmAtual }).eq('id_moto', osAtual.id_moto);
+            if (osAtual.motos.id_cliente) {
+                await db.from('clientes').update({ nome: nomeCliente, telefone: telCliente }).eq('id_cliente', osAtual.motos.id_cliente);
+            }
+        }
+        const { error } = await db.from('ordens_servico').update({
+            descricao_servico: document.getElementById('servico').value,
+            ficha_checklist: fichaNome,
+            itens_checklist: itensMarcados.join(' | '),
+            observacoes_ficha: obsFicha,
+            valor_pecas: converterMoedaParaNumero(document.getElementById('valorPecas').value),
+            valor_mao_obra: converterMoedaParaNumero(document.getElementById('valorMaoObra').value),
+            status: document.getElementById('status').value
+        }).eq('id_os', editId);
+
+        if (error) return alert('Erro ao atualizar OS: ' + error.message);
+        cancelarEdicaoOS();
+        carregarOrdens();
+        return;
+    }
 
     const { data: cliData, error: cliErr } = await db.from('clientes').insert([{ nome: nomeCliente, telefone: telCliente }]).select().single();
     if (cliErr) return alert('Erro ao salvar cliente: ' + cliErr.message);
@@ -371,8 +463,9 @@ formOS.addEventListener('submit', async function(e) {
     const { data: motoExistente } = await db.from('motos').select('id_moto').eq('placa', placaMoto).maybeSingle();
     if (motoExistente) {
         motoId = motoExistente.id_moto;
+        await db.from('motos').update({ km_atual: kmAtual }).eq('id_moto', motoId);
     } else {
-        const { data: motoNova, error: motoErr } = await db.from('motos').insert([{ id_cliente: cliData.id_cliente, modelo: modeloMoto, placa: placaMoto }]).select().single();
+        const { data: motoNova, error: motoErr } = await db.from('motos').insert([{ id_cliente: cliData.id_cliente, modelo: modeloMoto, placa: placaMoto, km_atual: kmAtual }]).select().single();
         if (motoErr) return alert('Erro ao salvar moto: ' + motoErr.message);
         motoId = motoNova.id_moto;
     }
@@ -389,12 +482,7 @@ formOS.addEventListener('submit', async function(e) {
     }]);
 
     if (osErr) return alert('Erro ao salvar OS: ' + osErr.message);
-
-    formOS.reset();
-    areaChecklist.innerHTML = '';
-    areaChecklist.classList.add('oculto');
-    document.getElementById('valorPecas').value = 'R$ 0,00';
-    document.getElementById('valorMaoObra').value = 'R$ 0,00';
+    cancelarEdicaoOS();
     carregarOrdens();
 });
 
@@ -415,29 +503,114 @@ function enviarWhatsApp(id) {
     if (!os) return;
     const total = formatarMoeda(parseFloat(os.valor_pecas) + parseFloat(os.valor_mao_obra));
     const telLimpo = (os.motos?.clientes?.telefone || '').replace(/\D/g, '');
-    let msg = `Ola *${os.motos?.clientes?.nome}*, aqui e da *Prime Moto Center*!\nMoto: *${os.motos?.modelo}* (${os.motos?.placa})\nStatus: *${os.status}*\nServico: ${os.descricao_servico}\nTotal: *${total}*`;
-    window.open(`https://wa.me{telLimpo}?text=${encodeURIComponent(msg)}`, '_blank');
+    const itens = os.itens_checklist ? os.itens_checklist.split(' | ') : [];
+
+    let msg = `Ola *${os.motos?.clientes?.nome}*, tudo bem? Aqui e da *Prime Moto Center*!\n\n`;
+    msg += `Moto: *${os.motos?.modelo}* (Placa: *${os.motos?.placa}*)\n`;
+    msg += `Status: *${os.status}*\n`;
+    msg += `Servico: ${os.descricao_servico}\n`;
+
+    if (os.ficha_checklist && itens.length > 0) {
+        msg += `\n*${os.ficha_checklist}:*\n`;
+        itens.forEach(i => { msg += `- ${i}\n`; });
+    }
+    msg += `\n*Valor Total:* ${total}`;
+
+    const linkFinal = 'https://wa.me/55' + telLimpo + '?text=' + encodeURIComponent(msg);
+    window.open(linkFinal, '_blank');
 }
 
-function imprimirFicha(id) {
+// IMPRESSAO 1: FOLHA DE BANCADA SEM VALORES + CANHOTO (IGUAL A PASTINHA VERMELHA)
+function imprimirOficina(id) {
+    const os = ordens.find(item => item.id_os === id);
+    if (!os) return;
+    const dataFmt = new Date(os.data_abertura).toLocaleDateString('pt-BR');
+    const itens = os.itens_checklist ? os.itens_checklist.split(' | ') : [];
+    const itensHtml = itens.length > 0 ? itens.map(i => `<div>[X] ${i}</div>`).join('') : '<div>Nenhum item de checklist marcado.</div>';
+
+    let linhasTabela = `<tr><td>${os.descricao_servico}</td><td></td><td>[  ]</td></tr>`;
+    for (let i = 0; i < 11; i++) {
+        linhasTabela += `<tr><td>&nbsp;</td><td></td><td></td></tr>`;
+    }
+
+    const w = window.open('', '_blank');
+    w.document.write(`
+        <html><head><title>OS Oficina - ${os.motos?.placa}</title>
+        <style>
+            body { font-family: Arial, sans-serif; padding: 18px; color: #000; font-size: 13px; }
+            .box { border: 2px solid #000; padding: 10px; margin-bottom: 10px; }
+            .topo { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #000; padding-bottom: 8px; margin-bottom: 8px; }
+            .logo-box { border: 2px solid #000; padding: 8px 14px; font-weight: bold; text-align: center; font-size: 14px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+            th, td { border: 1px solid #000; padding: 6px; text-align: left; }
+            th { background: #e5e7eb; font-size: 12px; }
+            .check-grid { columns: 2; font-size: 12px; margin-top: 6px; }
+            .canhoto { border: 2px dashed #000; padding: 12px; margin-top: 16px; display: flex; justify-content: space-between; align-items: center; }
+        </style></head><body>
+        <div class="box">
+            <div class="topo">
+                <div class="logo-box">PRIME<br>MOTOCENTER</div>
+                <div style="text-align:center;">
+                    <strong style="font-size:18px;">ORDEM DE SERVICO</strong><br>
+                    INICIO: ${dataFmt} &nbsp;&nbsp; TERMINO: ____/____/______
+                </div>
+                <div><strong>KM:</strong> ${os.motos?.km_atual || '________'}</div>
+            </div>
+            <div>
+                <strong>CLIENTE:</strong> ${os.motos?.clientes?.nome} &nbsp;&nbsp;|&nbsp;&nbsp;
+                <strong>MOTO:</strong> ${os.motos?.modelo} (${os.motos?.placa})
+            </div>
+            <table>
+                <thead><tr><th style="width:50%;">SERVICO / PECAS</th><th style="width:38%;">OBSERVACAO</th><th style="width:12%;">CHECK LIST</th></tr></thead>
+                <tbody>${linhasTabela}</tbody>
+            </table>
+        </div>
+        <div class="box">
+            <strong>${os.ficha_checklist || 'Checklist Tecnico'}:</strong>
+            <div class="check-grid">${itensHtml}</div>
+            <p style="margin-top:8px;border-top:1px solid #000;padding-top:6px;"><strong>OBS / AVALIAR:</strong> ${os.observacoes_ficha || ''}</p>
+        </div>
+        <div class="canhoto">
+            <div>
+                <strong>ORDEM DE SERVICO</strong><br><br>
+                COLABORADOR: ___________________________<br><br>
+                MOTO: <strong>${os.motos?.modelo}</strong> &nbsp;&nbsp; PLACA: <strong>${os.motos?.placa}</strong>
+            </div>
+            <div class="logo-box">PRIME<br>MOTOCENTER</div>
+        </div>
+        <script>window.print();<\/script>
+        </body></html>
+    `);
+    w.document.close();
+}
+
+function imprimirCliente(id) {
     const os = ordens.find(item => item.id_os === id);
     if (!os) return;
     const total = formatarMoeda(parseFloat(os.valor_pecas) + parseFloat(os.valor_mao_obra));
     const itens = os.itens_checklist ? os.itens_checklist.split(' | ') : [];
-    const itensHtml = itens.length > 0 ? itens.map(i => `<li>[X] ${i}</li>`).join('') : '<li>Nenhum item marcado.</li>';
+    const itensHtml = itens.length > 0 ? itens.map(i => `<li>[X] ${i}</li>`).join('') : '<li>Nenhum item especifico.</li>';
+
     const w = window.open('', '_blank');
-    w.document.write(`<html><head><title>OS ${os.motos?.placa}</title><style>body{font-family:Arial;padding:20px}ul{columns:2;list-style:none;padding:0}li{padding:4px 0;border-bottom:1px solid #eee}</style></head><body><h2>PRIME MOTO CENTER</h2><p><strong>Cliente:</strong> ${os.motos?.clientes?.nome} | <strong>Tel:</strong> ${os.motos?.clientes?.telefone}<br><strong>Moto:</strong> ${os.motos?.modelo} (${os.motos?.placa}) | <strong>Status:</strong> ${os.status}</p><h3>${os.ficha_checklist || 'Checklist'}</h3><ul>${itensHtml}</ul><p><strong>Obs:</strong> ${os.observacoes_ficha || '-'}</p><h3>TOTAL: ${total}</h3><script>window.print();<\/script></body></html>`);
+    w.document.write(`<html><head><title>Orcamento ${os.motos?.placa}</title><style>body{font-family:Arial;padding:20px}ul{columns:2;list-style:none;padding:0}li{padding:4px 0;border-bottom:1px solid #eee}</style></head><body><h2>PRIME MOTO CENTER - ORCAMENTO / OS</h2><p><strong>Cliente:</strong> ${os.motos?.clientes?.nome} | <strong>Tel:</strong> ${os.motos?.clientes?.telefone}<br><strong>Moto:</strong> ${os.motos?.modelo} (${os.motos?.placa}) | <strong>Status:</strong> ${os.status}</p><p><strong>Descricao:</strong> ${os.descricao_servico}</p><h3>${os.ficha_checklist || 'Checklist'}</h3><ul>${itensHtml}</ul><p><strong>Obs:</strong> ${os.observacoes_ficha || '-'}</p><hr><p>Pecas: ${formatarMoeda(os.valor_pecas)} | Mao de Obra: ${formatarMoeda(os.valor_mao_obra)}</p><h3>TOTAL: ${total}</h3><script>window.print();<\/script></body></html>`);
     w.document.close();
 }
 
 buscaPlaca.addEventListener('input', () => renderizarOrdens(buscaPlaca.value));
 
-// CONTROLE DE ESTOQUE NA NUVEM
 async function carregarEstoque() {
     const { data, error } = await db.from('produtos_estoque').select('*').order('descricao', { ascending: true });
     if (error) return;
     estoque = data || [];
     renderizarEstoque(document.getElementById('buscaProduto').value);
+
+    const sel = document.getElementById('select-peca-estoque');
+    if (sel) {
+        sel.innerHTML = '<option value="">-- Selecione um item do estoque --</option>';
+        estoque.forEach(p => {
+            sel.innerHTML += `<option value="${p.id_produto}">${p.descricao} (${p.quantidade_atual} un - ${formatarMoeda(p.preco_custo)})</option>`;
+        });
+    }
 }
 
 function renderizarEstoque(filtro = '') {
@@ -476,3 +649,4 @@ document.getElementById('form-produto').addEventListener('submit', async functio
 document.getElementById('buscaProduto').addEventListener('input', (e) => renderizarEstoque(e.target.value));
 
 carregarOrdens();
+carregarEstoque();
