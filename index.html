@@ -3,123 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PrimeMotoCenter - Gestão de Ordens de Serviço</title>
+    <title>PrimeMotoCenter - Gestão de Ordens de Serviço e Estoque</title>
     <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 </head>
 <body>
     <header>
         <h1>🏍️ PRIME MOTOCENTER</h1>
-        <p>Sistema de Gestão de Ordens de Serviço, Estoque & Caixa</p>
-        <small>📱 (15) 99645-9087 | (15) 99766-9885 | @prime_motocenter</small>
+        <p>Sistema de Gestão na Nuvem — Ordens de Serviço, Checklists & Estoque</p>
+        <small>📱 (15) 99645-9907 | (15) 99714-9585 | @primemotocenter</small>
+        <div class="nav-abas">
+            <button type="button" id="tab-os" class="btn-aba ativa" onclick="trocarAba('os')">🔧 Ordens de Serviço</button>
+            <button type="button" id="tab-estoque" class="btn-aba" onclick="trocarAba('estoque')">📦 Estoque & Compras</button>
+        </div>
     </header>
 
-    <nav class="navegacao-abas">
-        <button type="button" class="aba-btn ativa" data-aba="aba-os">📋 Nova OS & Pátio</button>
-        <button type="button" class="aba-btn" data-aba="aba-estoque">📦 Estoque / Peças</button>
-        <button type="button" class="aba-btn" data-aba="aba-caixa">💰 Caixa do Dia (Rick)</button>
-    </nav>
-
     <main class="container">
-        <!-- ABA 1: ORDENS DE SERVIÇO -->
-        <div id="aba-os" class="conteudo-aba">
+        <div id="secao-os">
             <section class="card">
-                <div class="topo-lista">
-                    <h2 id="titulo-form-os">Nova Ordem de Serviço (OS)</h2>
-                    <button type="button" id="btn-limpar-os" class="btn-sec oculto">Cancelar Edição</button>
-                </div>
-
+                <h2>Nova Ordem de Serviço (OS)</h2>
                 <form id="form-os">
-                    <input type="hidden" id="os-edit-id">
-
                     <div class="grid-form">
                         <div>
                             <label for="cliente">Nome do Cliente *</label>
-                            <input type="text" id="cliente" placeholder="Ex: Gabriel" required>
+                            <input type="text" id="cliente" placeholder="Ex: João Silva" required>
                         </div>
                         <div>
-                            <label for="telefone">Telefone / WhatsApp</label>
-                            <input type="text" id="telefone" maxlength="15" placeholder="Ex: (15) 99999-9999">
+                            <label for="telefone">Telefone / WhatsApp *</label>
+                            <input type="text" id="telefone" maxlength="15" placeholder="Ex: (15) 99999-9999" required>
                         </div>
                         <div>
                             <label for="moto">Modelo da Moto *</label>
-                            <input type="text" id="moto" placeholder="Ex: TW 300F / Fan 160 Cinza" required>
+                            <input type="text" id="moto" placeholder="Ex: Honda CG 160 Titan" required>
                         </div>
                         <div>
-                            <label for="placa">Placa</label>
-                            <input type="text" id="placa" maxlength="8" placeholder="Ex: ABC-1D23">
-                        </div>
-                    </div>
-
-                    <div class="grid-form-3">
-                        <div>
-                            <label for="km">KM Atual</label>
-                            <input type="number" id="km" placeholder="Ex: 24500">
-                        </div>
-                        <div>
-                            <label for="status">Status da OS</label>
-                            <select id="status">
-                                <option value="Em Manutenção">Na Oficina (Em Manutenção)</option>
-                                <option value="Orçamento">Orçamento</option>
-                                <option value="Pronta">Pronta para Retirada</option>
-                                <option value="Concluída / Paga">Concluída / Paga (Lançar no Caixa)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="formaPagamento">Forma de Pagamento (Balcão)</label>
-                            <select id="formaPagamento">
-                                <option value="Pendente">Pendente (Não pago ainda)</option>
-                                <option value="Pix">Pix</option>
-                                <option value="Dinheiro">Dinheiro</option>
-                                <option value="Cartão Débito">Cartão Débito</option>
-                                <option value="Cartão Crédito">Cartão Crédito</option>
-                            </select>
+                            <label for="placa">Placa *</label>
+                            <input type="text" id="placa" maxlength="8" placeholder="Ex: ABC-1D23" required>
                         </div>
                     </div>
 
                     <div class="campo-full">
-                        <label for="servico">Descrição do Serviço / Observações da Oficina</label>
-                        <textarea id="servico" rows="2" placeholder="Ex: Revisão completa, troca de óleo e relação"></textarea>
+                        <label for="servico">Descrição do Serviço / Defeito *</label>
+                        <textarea id="servico" rows="2" placeholder="Ex: Revisão completa, troca de óleo e relação" required></textarea>
                     </div>
-
-                    <!-- BUSCA INTELIGENTE DE PEÇAS NO ESTOQUE -->
-                    <div class="box-pecas">
-                        <h3>🔧 Peças e Itens da OS (Busca no Estoque — Valores restritos ao Balcão)</h3>
-                        <div class="linha-add-peca">
-                            <div class="col-peca-nome">
-                                <label for="busca-peca">Buscar ou Digitar Peça</label>
-                                <input type="text" id="busca-peca" list="datalist-estoque" placeholder="Digite o nome da peça (Ex: Óleo, Filtro...)">
-                                <datalist id="datalist-estoque"></datalist>
-                            </div>
-                            <div class="col-peca-qtd">
-                                <label for="qtd-peca">UND</label>
-                                <input type="number" id="qtd-peca" value="1" min="1">
-                            </div>
-                            <div class="col-peca-valor">
-                                <label for="valor-unit-peca">Unit. (R$)</label>
-                                <input type="text" id="valor-unit-peca" class="campo-moeda" value="R$ 0,00">
-                            </div>
-                            <div class="col-peca-btn">
-                                <button type="button" id="btn-add-peca" class="btn-add-item">+ Adicionar</button>
-                            </div>
-                        </div>
-
-                        <table class="tabela-simples">
-                            <thead>
-                                <tr>
-                                    <th>Peça</th>
-                                    <th class="centro" style="width: 65px;">UND</th>
-                                    <th class="direita" style="width: 110px;">Unit. (R$)</th>
-                                    <th class="direita" style="width: 110px;">Total (R$)</th>
-                                    <th class="centro" style="width: 55px;">Remover</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody-itens-os">
-                                <tr><td colspan="5" class="centro texto-suave">Nenhuma peça adicionada ainda.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Seção das 6 Gavetas (Checklists) -->
                     <div class="box-checklists">
                         <div class="topo-checklist">
                             <label for="seletor-ficha">📋 Ficha / Checklist Técnico (6 Gavetas):</label>
@@ -136,146 +63,74 @@
                         <div id="area-checklist-dinamico" class="area-checklist oculto"></div>
                     </div>
 
-                    <!-- TOTAIS DO BALCÃO -->
                     <div class="grid-valores">
                         <div>
-                            <label for="valorPecas">Total das Peças (Automático)</label>
-                            <input type="text" id="valorPecas" class="campo-moeda" value="R$ 0,00" readonly>
+                            <label for="valorPecas">Valor das Peças (R$)</label>
+                            <input type="text" id="valorPecas" class="campo-moeda" value="R$ 0,00">
                         </div>
                         <div>
                             <label for="valorMaoObra">Mão de Obra (R$)</label>
                             <input type="text" id="valorMaoObra" class="campo-moeda" value="R$ 0,00">
                         </div>
                         <div>
-                            <label>TOTAL A PAGAR (Balcão)</label>
-                            <div id="displayTotalGeral" class="box-total-geral">R$ 0,00</div>
+                            <label for="status">Status Inicial</label>
+                            <select id="status">
+                                <option value="Orçamento">Orçamento</option>
+                                <option value="Em Manutenção">Em Manutenção</option>
+                                <option value="Pronta">Pronta para Retirada</option>
+                            </select>
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-salvar">💾 Salvar Ordem de Serviço</button>
+                    <button type="submit" class="btn-salvar">+ Registrar Ordem de Serviço na Nuvem</button>
                 </form>
             </section>
 
-            <section class="card">
+            <section class="card" style="margin-top: 20px;">
                 <div class="topo-lista">
-                    <h2>Motos na Oficina / Histórico</h2>
-                    <input type="text" id="buscaPlaca" placeholder="🔍 Buscar por placa, moto ou cliente...">
+                    <h2>Motos na Oficina <span id="status-nuvem" class="badge-nuvem">☁️ Sincronizado</span></h2>
+                    <input type="text" id="buscaPlaca" placeholder="🔍 Buscar por placa ou cliente...">
                 </div>
-                <div id="lista-os" class="lista-os"></div>
-
-                <div class="barra-backup">
-                    <span>🔒 Segurança dos Dados (OS, Estoque & Caixa):</span>
-                    <div class="botoes-backup">
-                        <button type="button" id="btn-exportar" class="btn-sec">⬇️ Baixar Backup</button>
-                        <label for="input-importar" class="btn-sec">⬆️ Restaurar Backup</label>
-                        <input type="file" id="input-importar" accept=".json" style="display: none;">
-                    </div>
-                </div>
+                <div id="lista-os" class="lista-os">Carregando ordens da nuvem...</div>
             </section>
         </div>
 
-        <!-- ABA 2: ESTOQUE / PEÇAS -->
-        <div id="aba-estoque" class="conteudo-aba oculto">
+        <div id="secao-estoque" class="oculto">
             <section class="card">
-                <h2>📦 Catálogo & Estoque de Peças</h2>
-                <p class="texto-suave" style="margin-bottom: 12px;">Cadastre suas peças frequentes. Qualquer peça nova digitada dentro de uma OS também é salva aqui automaticamente.</p>
-
-                                <form id="form-estoque" class="grid-form">
-                    <div>
-                        <label for="est-nome">Nome da Peça *</label>
-                        <input type="text" id="est-nome" placeholder="Ex: Óleo Ipiranga 10W30" required>
-                    </div>
-                    <div>
-                        <label for="est-preco">Preço Venda (R$) *</label>
-                        <input type="text" id="est-preco" class="campo-moeda" value="R$ 0,00" required>
-                    </div>
-                    <div>
-                        <label for="est-qtd">Qtd Estoque</label>
-                        <input type="number" id="est-qtd" value="10" min="0">
-                    </div>
-                    <div style="display: flex; align-items: flex-end;">
-                        <button type="submit" class="btn-salvar" style="margin-top: 0;">+ Salvar Peça</button>
-                    </div>
-                </form>
-
-                <table class="tabela-simples" style="margin-top: 18px;">
-                    <thead>
-                        <tr>
-                            <th>Nome da Peça</th>
-                            <th class="direita">Preço Unit. (R$)</th>
-                            <th class="centro">Qtd Estoque</th>
-                            <th class="centro">Ação</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-estoque"></tbody>
-                </table>
-            </section>
-        </div>
-
-        <!-- ABA 3: CAIXA DO DIA (RICK) -->
-        <div id="aba-caixa" class="conteudo-aba oculto">
-            <section class="card">
-                <h2>💰 Controle de Caixa Diário (Substitui o Excel)</h2>
-
-                <div class="kpis-caixa">
-                    <div class="kpi-box kpi-entrada">
-                        <small>ENTRADAS (OSs + Balcão)</small>
-                        <strong id="kpi-entradas">R$ 0,00</strong>
-                    </div>
-                    <div class="kpi-box kpi-saida">
-                        <small>SAÍDAS (Despesas / Boletos)</small>
-                        <strong id="kpi-saidas">R$ 0,00</strong>
-                    </div>
-                    <div class="kpi-box kpi-saldo">
-                        <small>SALDO LÍQUIDO</small>
-                        <strong id="kpi-saldo">R$ 0,00</strong>
-                    </div>
-                </div>
-
-                <form id="form-caixa" class="box-lancamento-caixa">
-                    <h3>⚡ Lançamento Rápido (Venda de Óleo/Peça no Balcão ou Saída/Café/Boleto)</h3>
+                <h2>Cadastrar Produto / Entrada de Nota</h2>
+                <form id="form-produto">
                     <div class="grid-form">
                         <div>
-                            <label for="cx-tipo">Tipo</label>
-                            <select id="cx-tipo">
-                                <option value="entrada">🟢 Entrada (Venda Rápida Balcão)</option>
-                                <option value="saida">🔴 Saída (Despesa / Boleto / Café)</option>
-                            </select>
+                            <label for="codProduto">Código Fornecedor *</label>
+                            <input type="text" id="codProduto" placeholder="Ex: 90793A" required>
                         </div>
                         <div>
-                            <label for="cx-desc">Descrição *</label>
-                            <input type="text" id="cx-desc" placeholder="Ex: Motul 10W40 ou Café da Manhã" required>
+                            <label for="descProduto">Descrição do Produto *</label>
+                            <input type="text" id="descProduto" placeholder="Ex: Óleo Yamalube 4T 20W50" required>
                         </div>
                         <div>
-                            <label for="cx-valor">Valor (R$) *</label>
-                            <input type="text" id="cx-valor" class="campo-moeda" value="R$ 0,00" required>
+                            <label for="marcaProduto">Marca</label>
+                            <input type="text" id="marcaProduto" placeholder="Ex: YAMALUBE">
                         </div>
                         <div>
-                            <label for="cx-forma">Forma de Pagamento</label>
-                            <select id="cx-forma">
-                                <option value="Pix">Pix</option>
-                                <option value="Dinheiro">Dinheiro</option>
-                                <option value="Cartão Débito">Cartão Débito</option>
-                                <option value="Cartão Crédito">Cartão Crédito</option>
-                            </select>
+                            <label for="qtdProduto">Quantidade *</label>
+                            <input type="number" id="qtdProduto" min="1" value="1" required>
+                        </div>
+                        <div>
+                            <label for="custoProduto">Preço de Custo (R$) *</label>
+                            <input type="text" id="custoProduto" class="campo-moeda" value="R$ 0,00" required>
                         </div>
                     </div>
-                    <button type="submit" class="btn-salvar">+ Registrar no Caixa</button>
+                    <button type="submit" class="btn-salvar">+ Salvar Produto no Estoque</button>
                 </form>
+            </section>
 
-                <table class="tabela-simples">
-                    <thead>
-                        <tr>
-                            <th>Data</th>
-                            <th>Tipo</th>
-                            <th>Descrição</th>
-                            <th>Forma</th>
-                            <th class="direita">Valor (R$)</th>
-                            <th class="centro">Excluir</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tbody-caixa"></tbody>
-                </table>
+            <section class="card" style="margin-top: 20px;">
+                <div class="topo-lista">
+                    <h2>Estoque Atual da Oficina</h2>
+                    <input type="text" id="buscaProduto" placeholder="🔍 Buscar produto ou marca...">
+                </div>
+                <div id="lista-estoque" class="lista-os">Carregando estoque...</div>
             </section>
         </div>
     </main>
