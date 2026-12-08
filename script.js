@@ -293,16 +293,22 @@ inputPlaca.addEventListener('input', function() {
 });
 
 async function adicionarPecaNaOS() {
-    const sel = document.getElementById('select-peca-estoque');
-    const idProd = parseInt(sel.value);
+    const inputBusca = document.getElementById('busca-peca-os');
+    const termo = (inputBusca.value || '').trim().toLowerCase();
     const qtd = parseInt(document.getElementById('qtd-peca-os').value) || 1;
-    if (!idProd) return alert('Selecione uma peca ou oleo do estoque primeiro.');
+    if (!termo) return alert('Digite ou selecione uma peça ou óleo do estoque primeiro.');
 
-    const prod = estoque.find(p => p.id_produto === idProd);
-    if (!prod) return;
-    if (prod.quantidade_atual < qtd) return alert(`Estoque insuficiente! Disponivel: ${prod.quantidade_atual}`);
+    const prod = estoque.find(p => {
+        const valorFinal = p.preco_venda || p.preco_custo;
+        const rotulo = `${p.descricao} [${p.codigo_fornecedor}] (${p.quantidade_atual} un - ${formatarMoeda(valorFinal)})`.toLowerCase();
+        return rotulo === termo || p.descricao.toLowerCase().includes(termo) || (p.codigo_fornecedor || '').toLowerCase() === termo;
+    });
 
-    const subtotal = parseFloat(prod.preco_custo) * qtd;
+    if (!prod) return alert('Item não encontrado no estoque. Selecione uma opção da lista.');
+    if (prod.quantidade_atual < qtd) return alert(`Estoque insuficiente! Disponível: ${prod.quantidade_atual}`);
+
+    const precoUnitario = parseFloat(prod.preco_venda || prod.preco_custo);
+    const subtotal = precoUnitario * qtd;
     const atualPecas = converterMoedaParaNumero(document.getElementById('valorPecas').value);
     document.getElementById('valorPecas').value = formatarMoeda(atualPecas + subtotal);
 
@@ -310,7 +316,10 @@ async function adicionarPecaNaOS() {
     const textoAdd = `${qtd}x ${prod.descricao}`;
     campoServ.value = campoServ.value ? `${campoServ.value} | ${textoAdd}` : textoAdd;
 
-    await db.from('produtos_estoque').update({ quantidade_atual: prod.quantidade_atual - qtd }).eq('id_produto', idProd);
+    inputBusca.value = '';
+    document.getElementById('qtd-peca-os').value = '1';
+
+    await db.from('produtos_estoque').update({ quantidade_atual: prod.quantidade_atual - qtd }).eq('id_produto', prod.id_produto);
     carregarEstoque();
 }
 
@@ -604,14 +613,15 @@ async function carregarEstoque() {
     estoque = data || [];
     renderizarEstoque(document.getElementById('buscaProduto').value);
 
-    const sel = document.getElementById('select-peca-estoque');
-    if (sel) {
-        sel.innerHTML = '<option value="">-- Selecione um item do estoque --</option>';
+    const listaDatalist = document.getElementById('lista-pecas-os');
+    if (listaDatalist) {
+        listaDatalist.innerHTML = '';
         estoque.forEach(p => {
             const valorFinal = p.preco_venda || p.preco_custo;
-            sel.innerHTML += `<option value="${p.id_produto}">${p.descricao} (${p.quantidade_atual} un - ${formatarMoeda(valorFinal)})</option>`;
+            listaDatalist.innerHTML += `<option value="${p.descricao} [${p.codigo_fornecedor}] (${p.quantidade_atual} un - ${formatarMoeda(valorFinal)})"></option>`;
         });
     }
+
 }
 
 function renderizarEstoque(filtro = '') {
