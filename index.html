@@ -71,9 +71,8 @@
                     <div class="box-checklists" style="margin-top: 14px;">
                         <label>🔩 Adicionar Peça / Óleo do Estoque na OS (Opcional):</label>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <select id="select-peca-estoque" style="flex: 1; min-width: 220px;">
-                                <option value="">-- Selecione um item do estoque --</option>
-                            </select>
+ <input type="text" id="busca-peca-os" list="lista-pecas-os" placeholder="Digite o nome ou código da peça/óleo..." style="flex: 1; min-width: 220px;" autocomplete="off">
+                    <datalist id="lista-pecas-os"></datalist>
                             <input type="number" id="qtd-peca-os" min="1" value="1" style="width: 80px;">
                             <button type="button" class="btn-baixa" onclick="adicionarPecaNaOS()">+ Incluir Peça</button>
                         </div>
