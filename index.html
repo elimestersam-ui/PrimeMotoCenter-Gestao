@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PrimeMotoCenter - Gestão de Ordens de Serviço e Estoque</title>
     <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+    <script src="https://jsdelivr.net"></script>
 </head>
 <body>
     <header>
@@ -22,8 +21,9 @@
     <main class="container">
         <div id="secao-os">
             <section class="card">
-                <h2>Nova Ordem de Serviço (OS)</h2>
+                <h2 id="titulo-form-os">Nova Ordem de Serviço (OS)</h2>
                 <form id="form-os">
+                    <input type="hidden" id="edit-os-id" value="">
                     <div class="grid-form">
                         <div>
                             <label for="cliente">Nome do Cliente *</label>
@@ -41,11 +41,15 @@
                             <label for="placa">Placa *</label>
                             <input type="text" id="placa" maxlength="8" placeholder="Ex: ABC-1D23" required>
                         </div>
+                        <div>
+                            <label for="km">KM Atual</label>
+                            <input type="text" id="km" placeholder="Ex: 48600">
+                        </div>
                     </div>
 
                     <div class="campo-full">
                         <label for="servico">Descrição do Serviço / Defeito *</label>
-                        <textarea id="servico" rows="2" placeholder="Ex: Revisão completa, troca de óleo e relação" required></textarea>
+                        <textarea id="servico" rows="2" placeholder="Ex: Revisão geral, troca de óleo e relação" required></textarea>
                     </div>
                     <div class="box-checklists">
                         <div class="topo-checklist">
@@ -61,6 +65,17 @@
                             </select>
                         </div>
                         <div id="area-checklist-dinamico" class="area-checklist oculto"></div>
+                    </div>
+
+                    <div class="box-checklists" style="margin-top: 14px;">
+                        <label>🔩 Adicionar Peça / Óleo do Estoque na OS (Opcional):</label>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <select id="select-peca-estoque" style="flex: 1; min-width: 220px;">
+                                <option value="">-- Selecione um item do estoque --</option>
+                            </select>
+                            <input type="number" id="qtd-peca-os" min="1" value="1" style="width: 80px;">
+                            <button type="button" class="btn-baixa" onclick="adicionarPecaNaOS()">+ Incluir Peça</button>
+                        </div>
                     </div>
 
                     <div class="grid-valores">
@@ -82,7 +97,10 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn-salvar">+ Registrar Ordem de Serviço na Nuvem</button>
+                    <div style="display: flex; gap: 10px;">
+                        <button type="submit" id="btn-submit-os" class="btn-salvar">+ Registrar Ordem de Serviço na Nuvem</button>
+                        <button type="button" id="btn-cancelar-edicao" class="btn-excluir oculto" onclick="cancelarEdicaoOS()" style="padding: 12px 18px; font-size: 1rem;">Cancelar Edição</button>
+                    </div>
                 </form>
             </section>
 
