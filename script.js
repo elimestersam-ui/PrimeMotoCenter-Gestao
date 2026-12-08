@@ -608,7 +608,8 @@ async function carregarEstoque() {
     if (sel) {
         sel.innerHTML = '<option value="">-- Selecione um item do estoque --</option>';
         estoque.forEach(p => {
-            sel.innerHTML += `<option value="${p.id_produto}">${p.descricao} (${p.quantidade_atual} un - ${formatarMoeda(p.preco_custo)})</option>`;
+            const valorFinal = p.preco_venda || p.preco_custo;
+            sel.innerHTML += `<option value="${p.id_produto}">${p.descricao} (${p.quantidade_atual} un - ${formatarMoeda(valorFinal)})</option>`;
         });
     }
 }
@@ -618,9 +619,18 @@ function renderizarEstoque(filtro = '') {
     lista.innerHTML = '';
     const filtrados = estoque.filter(p => p.descricao.toLowerCase().includes(filtro.toLowerCase()) || (p.marca || '').toLowerCase().includes(filtro.toLowerCase()));
     filtrados.forEach(p => {
+        const valorFinal = p.preco_venda || p.preco_custo;
         const div = document.createElement('div');
         div.className = 'item-os';
-        div.innerHTML = `<div class="info-os"><h3>${p.descricao} <span class="placa-badge">${p.codigo_fornecedor}</span></h3><p><strong>Marca:</strong> ${p.marca || '-'} | <strong>Custo Unit.:</strong> ${formatarMoeda(p.preco_custo)}</p></div><div class="acoes-os"><span class="valor-total">Estoque: ${p.quantidade_atual} un</span><div class="botoes-linha"><button class="btn-baixa" onclick="darBaixaEstoque(${p.id_produto}, ${p.quantidade_atual})">-1 Saida</button></div></div>`;
+        div.innerHTML = `
+            <div class="info-os">
+                <h3>${p.descricao} <span class="placa-badge">${p.codigo_fornecedor}</span></h3>
+                <p><strong>Marca:</strong> ${p.marca || '-'} | <strong>Qtd:</strong> ${p.quantidade_atual} un | <strong>Custo:</strong> ${formatarMoeda(p.preco_custo)} | <strong>Venda:</strong> <span style="color:#16a34a;font-weight:bold;">${formatarMoeda(valorFinal)}</span></p>
+            </div>
+            <div class="acoes-os">
+                <button class="btn-mini" onclick="darBaixaEstoque(${p.id_produto}, ${p.quantidade_atual})">-1 Baixa</button>
+            </div>
+        `;
         lista.appendChild(div);
     });
 }
@@ -631,6 +641,16 @@ async function darBaixaEstoque(id, qtdAtual) {
     carregarEstoque();
 }
 
+function calcularPrecoVendaAutomatico() {
+    const custo = converterMoedaParaNumero(document.getElementById('custoProduto').value);
+    const margem = parseFloat(document.getElementById('margemProduto').value) || 0;
+    const venda = custo * (1 + margem / 100);
+    document.getElementById('vendaProduto').value = formatarMoeda(venda);
+}
+
+document.getElementById('custoProduto').addEventListener('input', calcularPrecoVendaAutomatico);
+document.getElementById('margemProduto').addEventListener('input', calcularPrecoVendaAutomatico);
+
 document.getElementById('form-produto').addEventListener('submit', async function(e) {
     e.preventDefault();
     const { error } = await db.from('produtos_estoque').insert([{
@@ -638,11 +658,14 @@ document.getElementById('form-produto').addEventListener('submit', async functio
         descricao: document.getElementById('descProduto').value.toUpperCase(),
         marca: document.getElementById('marcaProduto').value.toUpperCase(),
         quantidade_atual: parseInt(document.getElementById('qtdProduto').value),
-        preco_custo: converterMoedaParaNumero(document.getElementById('custoProduto').value)
+        preco_custo: converterMoedaParaNumero(document.getElementById('custoProduto').value),
+        preco_venda: converterMoedaParaNumero(document.getElementById('vendaProduto').value)
     }]);
     if (error) return alert('Erro ao salvar produto: ' + error.message);
     this.reset();
     document.getElementById('custoProduto').value = 'R$ 0,00';
+    document.getElementById('margemProduto').value = '50';
+    document.getElementById('vendaProduto').value = 'R$ 0,00';
     carregarEstoque();
 });
 
